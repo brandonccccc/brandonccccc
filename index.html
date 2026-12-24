@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>반도체 키우기</title>
-<meta name="claude:search" content="A Korean pixel art idle clicker about growing one cute semiconductor from a grain of sand. The player taps the smiling chip for money, gambles on process yield to upgrade, and picks branches such as GPU, CPU, mobile AP, DRAM, HBM, flash, image sensor and power chips with real product names. Bright yellow retro cleanroom scene. An incremental, enhancement and prestige game.">
+<meta name="claude:search" content="A Korean pixel art idle clicker about growing one cute semiconductor from a grain of sand. The player taps the smiling chip for money, gambles on process yield to upgrade, times a moving bar, fills a fever gauge, catches flying golden wafers, inherits perks, and picks branches such as GPU, CPU, mobile AP, DRAM, HBM, flash, image sensor and power chips with real product names. Yellow retro cleanroom scene. An incremental prestige game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <style>
@@ -20,6 +20,20 @@ h3{font:700 24px/1.25 Galmuri11,sans-serif}
 main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:12px;display:grid;gap:10px;grid-template:minmax(400px,1fr) auto/minmax(0,1fr)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #bMenu{position:absolute;right:-6px;top:-5px;pointer-events:auto;background:var(--bg);padding:0 12px;margin:0}
+#sky{position:absolute;inset:3px;overflow:hidden;pointer-events:none}
+#wafer{position:absolute;left:0;top:44%;width:84px;height:84px;padding:0;background:none;pointer-events:auto;animation:fly 6s linear forwards}
+#wafer canvas{width:66px;height:66px;margin:9px;display:block;image-rendering:pixelated;animation:bob .8s steps(4) infinite alternate}
+@keyframes fly{from{transform:translateX(-90px)}to{transform:translateX(calc(var(--w)*1px + 90px))}}
+@keyframes bob{from{transform:translateY(-14px)}to{transform:translateY(14px)}}
+#fever{position:absolute;left:12px;right:12px;bottom:10px;height:27px;background:var(--card);pointer-events:none;margin:0;overflow:hidden}
+#fever i{position:absolute;left:0;top:0;bottom:0;background:#ff9f45}
+#fever span{position:absolute;inset:0;text-align:center;line-height:27px;text-shadow:1px 0 currentColor}
+#fever.on i{background:#ff8fa3}
+.aim{position:relative;display:block;height:27px;margin:8px auto 0;width:min(100%,420px);background:#e6dcc0;box-shadow:0 0 0 3px var(--ink)}
+.aim i{position:absolute;top:0;bottom:0;background:#49b99a}.aim i+i{background:#ffcf3f}
+.aim u{position:absolute;top:-6px;bottom:-6px;width:6px;margin-left:-3px;background:var(--red);box-shadow:0 0 0 2px var(--ink)}
+.perks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.perks li{padding:6px 10px;background:#ffe07a}.perks li.no{background:#ece2c8;color:#6a5744}
 .menu{display:grid;gap:14px;margin-top:14px}
 .menu button{background:#ffe07a;margin:0 3px;font:700 24px/1 Galmuri11,sans-serif;min-height:60px}
 #play{position:relative;display:grid}
@@ -85,6 +99,7 @@ details small{display:block;font-size:15px;color:#7a4a1c}
 <h1 class="sr">반도체 키우기</h1>
 <main>
 <div id="play"><button id="stage" class="px" aria-label="칩을 두드려 돈 벌기"><canvas id="cv"></canvas></button>
+<div id="sky"></div><div id="fever" class="px"><i></i><span></span></div>
 <div id="hud"><button id="bMenu" class="px">메뉴</button><div id="money"><div id="cash">0원</div><span id="rate"></span><span id="gen"></span></div>
 <div id="info"><h2 id="name"></h2><p id="spec"></p></div></div><div id="banner" aria-live="polite"></div></div>
 <div id="side">
@@ -328,25 +343,33 @@ const LEAVES = Object.keys(SEG).filter(k => !SEG[k].next);
 const chain = k => k ? [...chain(PARENT[k]), k] : [];
 const START = {}; for (const k in SEG) START[k] = chain(PARENT[k]).reduce((a, x) => a + SEG[x].items.length, 0);
 const GROW = 2.2, DROP = .4; // DROP: 오버클럭이 실패했을 때 한 단계 내려갈 확률 (나머지는 유지)
-const fresh = () => ({v:1, cash:0, seg:'root', i:0, pity:0, gen:1, mult:1, done:{}, seen:['root:0'], tries:0, wins:0, streak:0, worst:0, taps:0, t:Date.now(), sound:true});
+// 계열을 완성하면 다음 세대부터 영구히 물려받는 능력
+const PERK = {rtx:'피버 시간 +4초', ai:'수입 1.5배', intel:'두드리기 1.5배', amd:'도전 비용 -15%', apple:'수율 +3%p', snap:'대박 확률 2배', exynos:'오버클럭 성공 +5%p', ddr:'실패 보정 5→7%p', hbm:'피버 배율 5→7배', flash:'꺼둔 동안 수입 100%', image:'황금 웨이퍼 2배 자주', power:'오버클럭 하락 확률 감소'};
+const has = (s, k) => !!s.done[k];
+const TAPS = 70, feverTime = s => has(s, 'rtx') ? 12 : 8, feverMult = s => has(s, 'hbm') ? 7 : 5;
+const pityStep = s => has(s, 'ddr') ? .07 : .05, dropRate = s => has(s, 'power') ? .25 : DROP;
+const fresh = () => ({fever:0, boost:0, free:0, v:1, cash:0, seg:'root', i:0, pity:0, gen:1, mult:1, done:{}, seen:['root:0'], tries:0, wins:0, streak:0, worst:0, taps:0, t:Date.now(), sound:true});
 const depth = s => START[s.seg] + s.i;
 const current = s => s.i >= 0 ? {seg:s.seg, i:s.i} : {seg:PARENT[s.seg], i:SEG[PARENT[s.seg]].items.length - 1};
 const trait = s => { for (const k of chain(s.seg).reverse()) if (SEG[k].trait) return SEG[k].trait; return {}; };
-const income = s => GROW ** depth(s) * s.mult * (trait(s).inc || 1);
-const cost = (s, oc) => Math.ceil(GROW ** depth(s) * 2.5 * 1.14 ** depth(s) * (trait(s).cost || 1) * (oc ? 1.5 : 1));
+const income = s => GROW ** depth(s) * s.mult * (trait(s).inc || 1) * (has(s, 'ai') ? 1.5 : 1);
+const tapGain = s => income(s) * .15 * (trait(s).tap || 1) * (has(s, 'intel') ? 1.5 : 1);
+const cost = (s, oc) => Math.ceil(GROW ** depth(s) * 2.5 * 1.17 ** depth(s) * 1.25 ** Object.keys(s.done).length * (trait(s).cost || 1) * (has(s, 'amd') ? .85 : 1) * (oc ? 1.5 : 1));
+const price = (s, oc) => s.free > 0 ? 0 : cost(s, oc); // 무료 도전권이 있으면 0원
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const rate = (s, oc) => { const t = trait(s), p = clamp(Math.max(.3, .95 - .021 * depth(s)) + (t.yield || 0) + s.pity * .05, .05, .95); return oc ? clamp(p * .5 + (t.oc || 0), .05, .8) : p; };
+// aim: 타이밍을 맞춰 얻은 추가 수율
+const rate = (s, oc, aim = 0) => { const t = trait(s), p = clamp(Math.max(.3, .95 - .021 * depth(s)) + (t.yield || 0) + (has(s, 'apple') ? .03 : 0) + s.pity * pityStep(s), .05, .95); return clamp((oc ? p * .5 + (t.oc || 0) + (has(s, 'exynos') ? .05 : 0) : p) + s.boost + aim, .05, oc ? .85 : .98); };
 const left = s => SEG[s.seg].items.length - 1 - s.i;
 const bonus = k => START[k] + SEG[k].items.length >= 27 ? 1.4 : 1.25;
 // 결과를 정하고 상태를 바꾼다. rnd는 0~1 난수 함수
-function attempt(s, oc, rnd) {
-  if (left(s) < (oc ? 2 : 1) || s.cash < cost(s, oc)) return null;
-  const ok = rnd() < rate(s, oc), from = current(s);
-  s.cash -= cost(s, oc); s.tries++;
-  if (!ok) { s.pity++; s.streak++; s.worst = Math.max(s.worst, s.streak); const drop = oc && s.i > 0 && rnd() < DROP; if (drop) s.i--; return {ok, drop, from}; }
+function attempt(s, oc, rnd, aim = 0) {
+  if (left(s) < (oc ? 2 : 1) || s.cash < price(s, oc)) return null;
+  const ok = rnd() < rate(s, oc, aim), from = current(s);
+  s.cash -= price(s, oc); s.tries++; s.boost = 0; if (s.free > 0) s.free--;
+  if (!ok) { s.pity++; s.streak++; s.worst = Math.max(s.worst, s.streak); const drop = oc && s.i > 0 && rnd() < dropRate(s); if (drop) s.i--; return {ok, drop, from}; }
   s.wins++; s.pity = 0; s.streak = 0;
   for (let n = oc ? 2 : 1; n--;) { s.i++; const id = s.seg + ':' + s.i; if (!s.seen.includes(id)) s.seen.push(id); }
-  const jack = rnd() < .06 * (trait(s).jack || 1) ? income(s) * 60 : 0; s.cash += jack;
+  const jack = rnd() < .06 * (trait(s).jack || 1) * (has(s, 'snap') ? 2 : 1) ? income(s) * 60 : 0; s.cash += jack;
   return {ok, jack, from};
 }
 function choose(s, k) { if (left(s) || !SEG[s.seg].next?.includes(k)) return false; s.seg = k; s.i = -1; s.pity = 0; return true; }
@@ -356,7 +379,13 @@ function rebirth(s) {
   const m = reward(s);
   s.done[s.seg] = (s.done[s.seg] || 0) + 1; s.mult *= m; s.gen++; s.cash = 0; s.seg = 'root'; s.i = 0; s.pity = 0; return m;
 }
-const away = (s, sec) => income(s) * Math.min(sec, (trait(s).cap || 8) * 3600) * (trait(s).off || .5);
+const away = (s, sec) => income(s) * Math.min(sec, (trait(s).cap || 8) * 3600) * (has(s, 'flash') ? 1 : trait(s).off || .5);
+// 황금 웨이퍼의 선물
+function gift(s, rnd) {
+  const n = rnd() * 3 | 0;
+  if (n === 0) { const x = income(s) * 60; s.cash += x; return ['돈벼락!', `+${fmt(x)}원`]; }
+  if (n === 1) { s.boost = .2; return ['행운의 수율!', '다음 도전 성공률 +20%p']; }
+  s.free++; return ['무료 도전권!', '다음 도전은 0원']; }
 function fmt(n) {
   if (n < 1e4) return n < 10 && n % 1 ? n.toFixed(1) : Math.floor(n).toLocaleString('ko');
   const u = ['','만','억','조','경','해','자','양','구','간','정']; const k = Math.min(u.length - 1, Math.floor(Math.log10(n) / 4)), x = n / 1e4 ** k;
@@ -425,16 +454,17 @@ function worker(x, y, f, happy, flip) {
   R(x - 7, y, 14, 2, '#c98610'); box(x - 7, b - 6, 6, 7, '#fff'); box(x + 1, b - 6, 6, 7, '#fff'); box(x - 8, b - 19, 16, 15, '#fff');
   if (happy) { box(x - 12, b - 24, 5, 9, '#fff'); box(x + 7, b - 24, 5, 9, '#fff'); } else { box(x + (d > 0 ? 6 : -11), b - 17, 5, 9, '#fff'); box(x + (d > 0 ? -10 : 5), b - 17, 5, 9, '#fff'); }
   box(x - 9, b - 33, 18, 16, '#fff'); R(x - 6, b - 28, 12, 7, '#ffd9b5'); R(x - 6, b - 24, 12, 3, '#a5e3e0'); const k = f % 40 < 2 ? 1 : 2; R(x - 3 + d, b - 27, 1, k, INK); R(x + 2 + d, b - 27, 1, k, INK); }
+function goldWafer() { disc(11, 11, 10, INK); disc(11, 11, 8, GOLD); for (let y = 5; y < 17; y += 4) for (let x = 5; x < 17; x += 4) R(x, y, 3, 3, '#ffe48c'); R(6, 5, 4, 1, '#fff'); R(5, 6, 1, 4, '#fff'); face(11, 9, 'idle', false); }
 function scene(W, H, o) { // o: {c, mark, mood, f, busy, squash, calm}
   const f = o.f, cx = W >> 1, full = H, top = o.top; H -= Math.max(0, H - top - 98) * .4 | 0; const base = H - 25, wall = H - 34;
-  R(0, 0, W, wall, '#ffe07a'); for (let y = 12; y < wall; y += 12) R(0, y, W, 1, '#f9d05a'); for (let x = cx % 24; x < W; x += 24) R(x, 0, 1, wall, '#f9d05a');
+  R(0, 0, W, wall, o.fever ? ['#ffc2cf','#ffd9a0','#c5ecd9','#c9d6ff'][(f >> 3) % 4] : '#ffe07a'); for (let y = 12; y < wall; y += 12) R(0, y, W, 1, '#f9d05a'); for (let x = cx % 24; x < W; x += 24) R(x, 0, 1, wall, '#f9d05a');
   for (const x of [cx - 58, cx + 36]) { box(x, top + 22, 22, 20, '#a5e3e0'); R(x + 10, top + 23, 2, 18, INK); R(x + 3, top + 25, 4, 2, '#fff'); R(x + 3, top + 27, 2, 4, '#fff'); }
   R(0, wall, W, full - wall, '#f2ae1c'); R(0, wall, W, 2, INK); for (let x = cx % 20 - 20; x < W; x += 20) for (let y = wall + 2, r = 0; y < full; y += 8, r++) if ((x / 20 + r | 0) % 2) R(x, y, 20, 8, '#f8bd3b');
   R(0, 0, W, top, '#fff8e1'); R(0, top - 1, W, 2, INK); box(cx - 30, top, 60, 14, '#fff8e1'); R(cx - 25, top + 4, 12, 4, '#d8344a'); for (let k = 0; k < 3; k++) R(cx + 12 + k * 5, top + 5, 3, 3, (f >> 2) % 3 === k ? '#49b99a' : '#d9c99c'); box(cx - 12, top + 12, 24, 7, '#a9b6d6'); R(cx - 7, top + 18, 14, 2, INK);
   if (o.busy || !o.calm) { const n = base - 20 - top; for (let y = 0; y < n; y += 2) { const w = 8 + y * .42; R(cx - w, top + 20 + y, w * 2, 2, o.busy ? (f % 2 ? '#ffffffd0' : '#ffffff80') : '#ffffff38'); } }
   R(cx - 46, H - 8, 92, 3, '#c98610'); box(cx - 40, base + 1, 80, 17, '#a9b6d6'); box(cx - 46, base - 2, 92, 7, '#e9eef5');
   if (/^[A-Za-z0-9 .\-]+$/.test(o.mark)) { const t = o.mark.toUpperCase(), w = t.length * 4 + 7; box(cx - (w >> 1), base + 6, w, 11, '#fff8e1', '#fff', '#0000'); text(t, cx, base + 9, INK); }
-  worker(cx - 52, H - 6, f, o.mood === 'happy'); if (W > 124) worker(cx + 53, H - 9, f + 20, o.mood === 'happy', true);
+  const joy = o.fever || o.mood === 'happy'; worker(cx - 52, H - 6, f, joy); if (W > 124) worker(cx + 53, H - 9, f + 20, joy, true);
   const bob = o.calm ? 0 : o.busy ? 0 : [0, 0, 1, 1][(f >> 2) % 4], sx = o.busy && !o.calm ? (f % 2 ? 1 : -1) : 0;
   g.save(); g.translate(cx + sx, base - (o.squash ? 4 : bob));
   const s = SEG[o.c.seg]; ART[s.art](o.c.seg === 'rtx' ? o.c.i + 18 : o.c.i, o.mood, f); g.restore();
@@ -443,7 +473,7 @@ function scene(W, H, o) { // o: {c, mark, mood, f, busy, squash, calm}
 <script>
 {
 const $ = id => document.getElementById(id), KEY = 'chip-raiser-v1', calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let s, busy = false, audio, bannerTimer, last = Date.now(), sig = '', mood = '', moodTill = 0, squash = 0, tick = 0, topY = 0, bits = [];
+let s, busy = false, audio, bannerTimer, last = Date.now(), sig = '', mood = '', moodTill = 0, squash = 0, tick = 0, topY = 0, feverTill = 0, aiming = null, bits = [];
 const item = c => SEG[c.seg].items[c.i], pct = p => Math.round(p * 100) + '%';
 
 // ---------- 무대 ----------
@@ -451,7 +481,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 function size() { const w = $('stage').clientWidth, h = $('stage').clientHeight, d = devicePixelRatio || 1, hud = $('hud').offsetHeight + 20, k = Math.max(1, Math.floor(Math.min(w / 118, (h - hud) / 94) * d) / d); topY = Math.ceil(hud / k); cv.width = Math.ceil(w / k); cv.height = Math.ceil(h / k); cv.style.width = cv.width * k + 'px'; cv.style.height = cv.height * k + 'px'; if (s) paint(); }
 function paint() {
   g = ctx; const now = Date.now(), f = calm ? 9 : tick, c = current(s);
-  scene(cv.width, cv.height, {c, mark:item(c).mark, busy, calm, f, top:topY, squash:now < squash, mood:busy ? 'tense' : now < moodTill ? mood : f % 36 < 2 ? 'blink' : 'idle'});
+  scene(cv.width, cv.height, {c, mark:item(c).mark, busy, calm, f, top:topY, fever:now < feverTill, squash:now < squash, mood:busy ? 'tense' : now < moodTill ? mood : now < feverTill ? 'happy' : f % 36 < 2 ? 'blink' : 'idle'});
   bits = bits.filter(b => b.l-- > 0); for (const b of bits) { b.x += b.dx; b.y += b.dy; b.dy += .16; R(b.x, b.y, b.r, b.r, b.c); }
 }
 setInterval(() => { if (!s || document.hidden) return; tick += 1; paint(); }, 70);
@@ -472,27 +502,31 @@ function render() {
   $('spec').textContent = [SEG[c.seg].name, it.spec, it.year && (/\d/.test(it.year) ? it.year + '년' : it.year)].filter(Boolean).join(' · ');
   $('gen').textContent = s.gen + '세대' + (s.mult > 1 ? ` · 영구 ${s.mult < 10 ? +s.mult.toFixed(2) : s.mult < 100 ? +s.mult.toFixed(1) : fmt(s.mult)}배` : '');
   $('road').innerHTML = chain(s.seg).map(k => `<li>${SEG[k].name}</li>`).join('');
-  if (n === 0 && seg.next) act.innerHTML = `<h3>갈림길! 무엇으로 키울까요?</h3><div class="fork">${seg.next.map(k => `<button class="px" data-k="${k}"><b>${SEG[k].name}</b>${SEG[k].desc}${SEG[k].next ? '' : `<br>완성 보상: 영구 수입 ${s.done[k] ? '1.1배 (완성한 계열)' : bonus(k) + '배'}`}</button>`).join('')}</div>`;
-  else if (n === 0) act.innerHTML = `<h3>${seg.name} 완성!</h3><p>더 올라갈 곳이 없어요. 모래알부터 다시 시작하면 수입이 영구히 ${reward(s)}배가 돼요. 도감은 그대로 남아요.</p><button class="go oc" id="bNew"><b>차세대 설계 시작</b><span>영구 수입 ${reward(s)}배</span></button>`;
+  if (n === 0 && seg.next) act.innerHTML = `<h3>갈림길! 무엇으로 키울까요?</h3><div class="fork">${seg.next.map(k => `<button class="px" data-k="${k}"><b>${SEG[k].name}</b>${SEG[k].desc}${SEG[k].next ? '' : `<br>완성 보상: 영구 수입 ${s.done[k] ? '1.1배 (능력 보유 중)' : `${bonus(k)}배<br>물려받는 능력: ${PERK[k]}`}`}</button>`).join('')}</div>`;
+  else if (n === 0) act.innerHTML = `<h3>${seg.name} 완성!</h3><p>더 올라갈 곳이 없어요. 모래알부터 다시 시작하면 수입이 영구히 ${reward(s)}배가 되고, ${has(s, s.seg) ? '도감과 능력은 그대로 남아요' : `'${PERK[s.seg]}' 능력을 물려받아요`}.</p><button class="go oc" id="bNew"><b>차세대 설계 시작</b><span>영구 수입 ${reward(s)}배</span></button>`;
   else {
     const nx = seg.items[s.i + 1];
     act.innerHTML = `<div class="target"><span>다음 단계 · ${nx.spec}</span><h3>${nx.name}</h3></div><div class="gauge px"><i id="bar"></i></div>
-     <div class="btns"><button class="go" id="bGo"><b>미세공정 도전</b><span>수율 ${pct(rate(s))}${s.pity ? ` (+${s.pity * 5})` : ''}</span><span>${fmt(cost(s))}원</span></button><button class="go oc" id="bOc"><b>오버클럭</b>${n >= 2 ? `<span>성공 ${pct(rate(s, 1))}</span><span>${fmt(cost(s, 1))}원</span>` : '<span>마지막 단계는</span><span>일반 도전만</span>'}</button></div>
+     <div class="btns"><button class="go" id="bGo"><b>미세공정 도전</b><span>수율 ${pct(rate(s))}${s.pity || s.boost ? ` (+${Math.round((s.pity * pityStep(s) + s.boost) * 100)})` : ''}</span><span>${won()}</span></button><button class="go oc" id="bOc"><b>오버클럭</b>${n >= 2 ? `<span>성공 ${pct(rate(s, 1))}</span><span>${won(1)}</span>` : '<span>마지막 단계는</span><span>일반 도전만</span>'}</button></div>
      <p class="hint"><span>${odds()}</span></p>`;
   }
   sig = ''; tickUI(); paint();
 }
+const won = oc => s.free > 0 ? `무료 ${s.free}회` : fmt(cost(s, oc)) + '원';
 function odds() {
   if (left(s) < 2) return '오버클럭은 두 단계 이상 남았을 때만';
-  const up = Math.round(rate(s, 1) * 100), down = s.i > 0 ? Math.round((1 - rate(s, 1)) * DROP * 100) : 0;
+  const up = Math.round(rate(s, 1) * 100), down = s.i > 0 ? Math.round((1 - rate(s, 1)) * dropRate(s) * 100) : 0;
   return `오버클럭 성공 ${up}% · 유지 ${100 - up - down}% · 하락 ${down}%`;
 }
 function tickUI() {
   $('cash').textContent = fmt(s.cash) + '원'; $('rate').textContent = `초당 ${fmt(income(s))}원`;
+  const rest = feverTill - Date.now(), on = rest > 0, fv = $('fever'); fv.classList.toggle('on', on);
+  fv.children[0].style.width = (on ? rest / feverTime(s) / 10 : s.fever / TAPS * 100) + '%';
+  fv.children[1].textContent = on ? `피버! 두드리기 ${feverMult(s)}배 · ${Math.ceil(rest / 1000)}초` : '두드려서 피버 채우기';
   const go = $('bGo'); if (!go) return;
-  $('bar').style.width = Math.min(100, s.cash / cost(s) * 100) + '%';
-  const now = [busy, s.cash >= cost(s), s.cash >= cost(s, 1)].join(); if (now === sig) return; sig = now;
-  go.disabled = busy || s.cash < cost(s); $('bOc').disabled = busy || left(s) < 2 || s.cash < cost(s, 1);
+  $('bar').style.width = Math.min(100, price(s) ? s.cash / cost(s) * 100 : 100) + '%';
+  const now = [busy, s.cash >= price(s), s.cash >= price(s, 1)].join(); if (now === sig) return; sig = now;
+  go.disabled = busy || s.cash < price(s); $('bOc').disabled = busy || left(s) < 2 || s.cash < price(s, 1);
 }
 function save() { s.t = last; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
 
@@ -501,21 +535,50 @@ $('stage').onpointerdown = e => { if (e.button === 0) tap(e.clientX, e.clientY);
 $('stage').onclick = e => { if (audio?.state === 'suspended') audio.resume(); if (!e.detail) tap(); };
 function tap(x, y) {
   if (busy) return;
-  const crit = Math.random() < .05, gain = income(s) * .15 * (trait(s).tap || 1) * (crit ? 12 : 1); s.cash += gain; s.taps++; squash = Date.now() + 90;
+  const hotNow = Date.now() < feverTill, crit = Math.random() < .05, gain = tapGain(s) * (crit ? 12 : 1) * (hotNow ? feverMult(s) : 1); s.cash += gain;
+  if (!hotNow && ++s.fever >= TAPS) { s.fever = 0; feverTill = Date.now() + feverTime(s) * 1000; banner('피버 타임!', `${feverTime(s)}초 동안 두드리는 돈 ${feverMult(s)}배`, 'gold', 1500); burst(110, ['#fff', ...RAIN]); beep([523, 659, 784, 1047, 784, 1047, 1319].map((f, k) => [f, k * .07, .14])); } s.taps++; squash = Date.now() + 90;
   const r = $('stage').getBoundingClientRect(), p = document.createElement('span'); p.className = 'pop' + (crit ? ' crit' : '');
   p.textContent = '+' + fmt(gain); p.style.left = (x ? clamp(x - r.left - 20, 8, r.width - 120) : r.width / 2) + 'px'; p.style.top = (x ? y - r.top - 30 : r.height * .6) + 'px';
   $('stage').append(p); setTimeout(() => p.remove(), 800);
-  if (crit) { feel('happy', 700); burst(12, ['#d8344a', '#fff']); beep([[880, 0, .08], [1320, .06, .12]]); } else beep([[320 + Math.random() * 60, 0, .04]], 'triangle', .04);
+  if (crit) { feel('happy', 700); burst(12, ['#d8344a', '#fff']); beep([[880, 0, .08], [1320, .06, .12]]); } else if (hotNow) burst(5, RAIN); beep([[(hotNow ? 520 : 320) + Math.random() * 60, 0, .04]], 'triangle', .04);
   tickUI(); paint();
 }
+// 도전: 움직이는 막대를 초록 칸에 맞춰 누르면 수율이 오른다. 누르지 않아도 진행된다
 function tryIt(oc) {
-  if (busy) return; const from = {...s, seen:[...s.seen]}, r = attempt(s, oc, Math.random); if (!r) return;
-  // 결과는 바로 저장하고, 화면에는 연출이 끝난 뒤에 보여준다
-  save(); const after = s; s = {...from, cash:from.cash - cost(from, oc)}; const shown = s;
-  busy = true; tickUI(); banner(oc ? '오버클럭 중' : '노광 중', '수율을 검사하고 있어요', '', 0);
-  const steps = oc ? 9 : 6; beep(Array.from({length:steps}, (_, k) => [220 * 1.12 ** k, k * .08, .07]), 'triangle', .06);
-  const before = s.cash; setTimeout(() => { after.cash += shown.cash - before; after.sound = shown.sound; s = after; busy = false; reveal(r, oc); }, steps * 80);
+  if (busy || left(s) < (oc ? 2 : 1) || s.cash < price(s, oc)) return;
+  busy = true; tickUI();
+  if (calm) return settle(oc, .05); // 움직임을 줄인 환경에서는 막대 없이 보너스를 준다
+  const mid = .25 + Math.random() * .5, t0 = performance.now(), lap = oc ? 520 : 700;
+  banner(oc ? '오버클럭!' : '노광 시작!', `화면을 눌러 초록 칸에 맞추기<span class="aim"><i style="left:${(mid - .12) * 100}%;width:24%"></i><i style="left:${(mid - .04) * 100}%;width:8%"></i><u></u></span>`, '', 0);
+  const u = document.querySelector('.aim u'), at = () => { const x = (performance.now() - t0) / lap % 2; return x < 1 ? x : 2 - x; };
+  aiming = {t0, stop(hit) { if (hit && performance.now() - t0 < 130) return; const d = Math.abs(at() - mid); aiming = null; settle(oc, !hit ? 0 : d <= .045 ? .1 : d <= .125 ? .05 : 0, hit); }};
+  const mine = aiming; beep([[330, 0, .06], [440, .08, .06]], 'triangle', .06);
+  (function move() { if (aiming !== mine) return; u.style.left = at() * 100 + '%'; if (performance.now() - t0 > lap * 3.4) mine.stop(false); else requestAnimationFrame(move); })();
 }
+function settle(oc, aim, hit) {
+  const msg = aim === .1 ? '완벽! 성공률 +10%p' : aim ? '좋아요! 성공률 +5%p' : hit ? '빗나갔어요' : '';
+  const sub = document.querySelector('#banner b'); if (sub && msg) sub.textContent = msg; else if (calm) banner('노광 중', '수율을 검사하고 있어요', '', 0);
+  beep(aim ? [[aim === .1 ? 1047 : 784, 0, .12]] : [[247, 0, .1]], 'triangle', .07);
+  setTimeout(() => { const r = attempt(s, oc, Math.random, aim); busy = false; if (r) reveal(r, oc); else { banner('', '', '', 1); render(); } }, 420);
+}
+// 막대가 움직이는 동안에는 화면 어디를 눌러도 멈춘다
+let swallow = 0;
+addEventListener('pointerdown', e => { if (aiming) { e.preventDefault(); e.stopPropagation(); swallow = Date.now() + 400; aiming.stop(true); } }, true);
+addEventListener('click', e => { if (Date.now() < swallow && e.detail) { e.preventDefault(); e.stopPropagation(); swallow = 0; } }, true);
+addEventListener('keydown', e => { if (aiming && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) aiming.stop(true); } }, true);
+
+// ---------- 황금 웨이퍼 ----------
+let waferAt = Date.now() + 25000;
+const nextWafer = () => waferAt = Date.now() + (40 + Math.random() * 40) * (has(s, 'image') ? 500 : 1000);
+function launch() {
+  const b = document.createElement('button'), c = document.createElement('canvas'); b.id = 'wafer'; b.setAttribute('aria-label', '황금 웨이퍼 잡기'); c.width = c.height = 22; b.append(c);
+  $('sky').style.setProperty('--w', $('sky').clientWidth); if (calm) b.style.left = '40%';
+  g = c.getContext('2d'); goldWafer(); $('sky').append(b); beep([[1568, 0, .08], [2093, .08, .16]], 'triangle', .05);
+  const gone = setTimeout(() => b.remove(), 6000);
+  const grab = () => { if (!b.isConnected) return; clearTimeout(gone); b.remove(); const [x, y] = gift(s, Math.random); feel('happy', 1800); banner(x, y, 'gold', 2000); burst(90, ['#fff', GOLD, '#ffe48c']); beep([784, 988, 1175, 1568].map((f, k) => [f, k * .07, .18])); render(); save(); };
+  b.onpointerdown = e => { e.stopPropagation(); grab(); }; b.onclick = e => { if (!e.detail) grab(); };
+}
+setInterval(() => { if (!s || document.hidden || busy || dlg.open || Date.now() < waferAt) return; nextWafer(); launch(); }, 500);
 function reveal(r, oc) {
   const a = item(r.from), b = item(current(s));
   if (r.ok) {
@@ -525,7 +588,7 @@ function reveal(r, oc) {
     beep((gold ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047]).map((f, k) => [f, k * .08, .22]));
   } else {
     const held = oc && !r.drop; feel(held ? 'tense' : 'sad', 1700);
-    banner(r.drop ? '과열! 한 단계 하락' : held ? '버텼다! 단계 유지' : '불량!', r.drop ? `지금은 ${b.name}` : '다음 수율 +5%p', 'bad');
+    banner(r.drop ? '과열! 한 단계 하락' : held ? '버텼다! 단계 유지' : '불량!', r.drop ? `지금은 ${b.name}` : `다음 수율 +${Math.round(pityStep(s) * 100)}%p`, 'bad');
     const st = $('stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); beep(held ? [[220, 0, .12], [262, .12, .2]] : [[160, 0, .18], [110, .14, .3]], held ? 'triangle' : 'sawtooth');
   }
   render(); save();
@@ -534,7 +597,7 @@ $('act').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.id === 'bGo') tryIt(false); else if (b.id === 'bOc') tryIt(true);
   else if (b.dataset.k) { if (choose(s, b.dataset.k)) { feel('happy', 1200); banner(SEG[s.seg].name, '이 길로 키워볼게요'); beep([[440, 0, .1], [660, .1, .2]]); render(); save(); } }
-  else if (b.id === 'bNew') { const m = rebirth(s), all = LEAVES.every(k => s.done[k]); feel('happy', 3000); burst(200, ['#fff', '#d8344a', ...RAIN]); banner(all ? '모든 계열 완성!' : `${s.gen}세대 시작`, `영구 수입 ${m}배 획득`, 'gold', 3000); beep([392, 523, 659, 784, 1047].map((f, k) => [f, k * .1, .3])); render(); save(); }
+  else if (b.id === 'bNew') { const k0 = s.seg, first = !has(s, k0), m = rebirth(s), all = LEAVES.every(k => s.done[k]); feel('happy', 3000); burst(200, ['#fff', '#d8344a', ...RAIN]); banner(all ? '모든 계열 완성!' : `${s.gen}세대 시작`, `영구 수입 ${m}배${first ? ` · ${PERK[k0]}` : ''}`, 'gold', 3000); beep([392, 523, 659, 784, 1047].map((f, k) => [f, k * .1, .3])); render(); save(); }
 };
 const dlg = $('dlg'), close = '<button class="px" data-x="1">닫기</button>';
 function show(html) { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
@@ -548,7 +611,7 @@ dlg.onclick = e => {
 };
 const book = () => { const all = Object.values(SEG).reduce((a, x) => a + x.items.length, 0), has = (k, i) => s.seen.includes(k + ':' + i);
   show(`<h2>칩 도감</h2><p>${all}종 중 ${s.seen.length}종을 만들었어요. 완성한 계열은 ${LEAVES.length}개 중 ${Object.keys(s.done).length}개예요.</p>` + Object.entries(SEG).map(([k, x]) => `<details ${k === s.seg ? 'open' : ''}><summary><span>${x.name}</span><span>${x.items.filter((_, i) => has(k, i)).length} / ${x.items.length}</span></summary><ol>${x.items.map((it, i) => has(k, i) ? `<li>${it.name}<small>${it.spec}</small></li>` : '<li class="no">???</li>').join('')}</ol></details>`).join('') + `<div class="row">${close}</div>`); };
-const stats = () => show(`<h2>기록</h2><p>${s.gen}세대째 키우는 중이에요. 도전 ${s.tries}번 중 ${s.wins}번 성공했고, 가장 길게는 ${s.worst}번 연속 실패했어요. 칩은 ${s.taps.toLocaleString('ko')}번 두드렸어요.</p><p>진행 상황은 지금 쓰는 브라우저에만 저장돼요. 꺼둔 동안에는 수입의 절반이 8시간까지 쌓여요.</p><p>등장하는 제품명은 각 회사의 상표이고, 이 게임은 해당 회사들과 관련이 없어요.</p><div class="row">${close}<button id="bReset" class="px danger">처음부터 다시</button></div>`);
+const stats = () => show(`<h2>기록</h2><p>${s.gen}세대째 키우는 중이에요. 도전 ${s.tries}번 중 ${s.wins}번 성공했고, 가장 길게는 ${s.worst}번 연속 실패했어요. 칩은 ${s.taps.toLocaleString('ko')}번 두드렸어요.</p><p>진행 상황은 지금 쓰는 브라우저에만 저장돼요. 꺼둔 동안에는 기본으로 수입의 절반이 8시간까지 쌓여요.</p><h3>물려받은 능력 ${Object.keys(s.done).length} / ${LEAVES.length}</h3><ul class="perks">${LEAVES.map(k => `<li class="${has(s, k) ? '' : 'no'}">${SEG[k].name}: ${PERK[k]}</li>`).join('')}</ul><p>등장하는 제품명은 각 회사의 상표이고, 이 게임은 해당 회사들과 관련이 없어요.</p><div class="row">${close}<button id="bReset" class="px danger">처음부터 다시</button></div>`);
 const menu = () => show(`<h2>반도체 키우기</h2><div class="menu"><button class="px" id="mBook">칩 도감</button><button class="px" id="mStats">기록</button><button class="px" id="mSound">소리 ${s.sound ? '끄기' : '켜기'}</button></div><div class="row">${close}</div>`);
 $('bMenu').onclick = menu;
 
