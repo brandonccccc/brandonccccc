@@ -19,7 +19,7 @@ h3{font:700 24px/1.25 Galmuri11,sans-serif}
 .px{box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink);margin:3px}
 main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:12px;display:grid;gap:10px;grid-template:minmax(400px,1fr) auto/minmax(0,1fr)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#bMenu{position:absolute;right:-6px;top:-5px;pointer-events:auto;background:var(--card);padding:0 12px;margin:0}
+#bMenu{position:absolute;right:-6px;top:-5px;pointer-events:auto;background:var(--bg);padding:0 12px;margin:0}
 .menu{display:grid;gap:14px;margin-top:14px}
 .menu button{background:#ffe07a;margin:0 3px;font:700 24px/1 Galmuri11,sans-serif;min-height:60px}
 #play{position:relative;display:grid}
@@ -41,6 +41,7 @@ main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:12px;display:grid;
 #money{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:0 8px;white-space:nowrap}
 #cash{grid-column:1/-1;font:700 36px/1.2 Galmuri11,sans-serif}
 #info h2{font:700 24px/1.25 Galmuri11,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rate,#gen,#spec,#act span,#act p,.fork button,#banner p{text-shadow:1px 0 currentColor}
 #info p{margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #act{background:var(--card);min-height:254px;padding:10px 12px;display:grid;gap:10px}
 #act p{margin:0}
@@ -429,7 +430,7 @@ function scene(W, H, o) { // o: {c, mark, mood, f, busy, squash, calm}
   R(0, 0, W, wall, '#ffe07a'); for (let y = 12; y < wall; y += 12) R(0, y, W, 1, '#f9d05a'); for (let x = cx % 24; x < W; x += 24) R(x, 0, 1, wall, '#f9d05a');
   for (const x of [cx - 58, cx + 36]) { box(x, top + 22, 22, 20, '#a5e3e0'); R(x + 10, top + 23, 2, 18, INK); R(x + 3, top + 25, 4, 2, '#fff'); R(x + 3, top + 27, 2, 4, '#fff'); }
   R(0, wall, W, full - wall, '#f2ae1c'); R(0, wall, W, 2, INK); for (let x = cx % 20 - 20; x < W; x += 20) for (let y = wall + 2, r = 0; y < full; y += 8, r++) if ((x / 20 + r | 0) % 2) R(x, y, 20, 8, '#f8bd3b');
-  R(0, top - 1, W, 2, INK); box(cx - 30, top, 60, 14, '#fff8e1'); R(cx - 25, top + 4, 12, 4, '#d8344a'); for (let k = 0; k < 3; k++) R(cx + 12 + k * 5, top + 5, 3, 3, (f >> 2) % 3 === k ? '#49b99a' : '#d9c99c'); box(cx - 12, top + 12, 24, 7, '#a9b6d6'); R(cx - 7, top + 18, 14, 2, INK);
+  R(0, 0, W, top, '#fff8e1'); R(0, top - 1, W, 2, INK); box(cx - 30, top, 60, 14, '#fff8e1'); R(cx - 25, top + 4, 12, 4, '#d8344a'); for (let k = 0; k < 3; k++) R(cx + 12 + k * 5, top + 5, 3, 3, (f >> 2) % 3 === k ? '#49b99a' : '#d9c99c'); box(cx - 12, top + 12, 24, 7, '#a9b6d6'); R(cx - 7, top + 18, 14, 2, INK);
   if (o.busy || !o.calm) { const n = base - 20 - top; for (let y = 0; y < n; y += 2) { const w = 8 + y * .42; R(cx - w, top + 20 + y, w * 2, 2, o.busy ? (f % 2 ? '#ffffffd0' : '#ffffff80') : '#ffffff38'); } }
   R(cx - 46, H - 8, 92, 3, '#c98610'); box(cx - 40, base + 1, 80, 17, '#a9b6d6'); box(cx - 46, base - 2, 92, 7, '#e9eef5');
   if (/^[A-Za-z0-9 .\-]+$/.test(o.mark)) { const t = o.mark.toUpperCase(), w = t.length * 4 + 7; box(cx - (w >> 1), base + 6, w, 11, '#fff8e1', '#fff', '#0000'); text(t, cx, base + 9, INK); }
