@@ -9,36 +9,40 @@
 <style>
 :root{color-scheme:light;--bg:#ffcf3f;--deep:#f2ae1c;--ink:#3a2518;--card:#fff8e1;--red:#d8344a;--sky:#a5e3e0}
 *{box-sizing:border-box;min-width:0;border-radius:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Galmuri14,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+html{height:100%}
+body{margin:0;min-height:100%;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.6 Galmuri14,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:4px}
 h1,h2,h3{font:400 30px/1.2 Galmuri14,sans-serif;margin:0}
 h3{font:700 24px/1.25 Galmuri11,sans-serif}
 /* 모서리가 계단처럼 깎인 픽셀 테두리 */
 .px{box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink);margin:3px}
-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:10px 16px;max-width:1240px;margin:auto}
+header{width:100%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:10px 16px;max-width:1240px;margin:auto}
 header div{display:flex;gap:4px}
 header button{background:none;padding:0 8px}
 header button:hover{background:var(--deep)}
-main{max-width:1240px;margin:auto;padding:0 16px 28px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-#stage{position:relative;display:block;width:calc(100% - 6px);height:clamp(300px,46vh,460px);padding:0;background:#ffe07a;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:0 12px 12px;display:grid;gap:10px;grid-template:minmax(400px,1fr) auto/minmax(0,1fr)}
+#play{position:relative;display:grid}
+#hud{position:absolute;left:16px;right:16px;top:12px;pointer-events:none}
+#stage{position:relative;display:block;width:calc(100% - 6px);height:auto;padding:0;background:#ffe07a;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #stage canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
 .shake{animation:shake .4s steps(5)}
 @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(3px)}}
 .pop{position:absolute;pointer-events:none;font:700 24px/1 Galmuri11,sans-serif;animation:up .8s steps(10) forwards;white-space:nowrap;text-shadow:2px 0 #fff,-2px 0 #fff,0 2px #fff,0 -2px #fff}
 .pop.crit{font-size:36px;color:var(--red)}
 @keyframes up{to{transform:translateY(-80px);opacity:0}}
-#banner{position:absolute;left:12px;right:12px;top:14px;text-align:center;pointer-events:none}
-#banner p{display:block;max-width:440px;margin:3px auto;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--card)}
-#banner b{display:block;font:700 24px/1.3 Galmuri11,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#banner{position:absolute;left:8px;right:8px;top:8px;text-align:center;pointer-events:none}
+#banner p{display:grid;align-content:center;height:118px;margin:3px;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--card)}
+#banner b{display:block;font:700 24px/1.5 Galmuri11,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #banner .gold{background:var(--red);color:#fff}
 #banner .bad{background:var(--sky)}
 #side{display:grid;gap:14px;align-content:start}
+#road{display:none!important}
 #money{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:0 8px;white-space:nowrap}
 #cash{grid-column:1/-1;font:700 36px/1.2 Galmuri11,sans-serif}
 #info h2{font:700 24px/1.25 Galmuri11,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #info p{margin:2px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#act{background:var(--card);padding:16px;display:grid;gap:14px}
+#act{background:var(--card);min-height:254px;padding:10px 12px;display:grid;gap:10px}
 #act p{margin:0}
 .target>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gauge{height:15px;background:#fff}
@@ -71,19 +75,19 @@ details ol{margin:0 0 14px;padding:0;list-style:none;display:grid;grid-auto-rows
 details li{padding:6px 10px;background:#ffe07a;overflow-wrap:anywhere}
 details li.no{background:#ece2c8;color:#6a5744}
 details small{display:block;font-size:15px;color:#7a4a1c}
-@media(max-width:600px){h1{font:700 24px/1.2 Galmuri11,sans-serif}header{flex-wrap:nowrap;padding:4px 16px;gap:4px}header div{gap:0}header button{padding:0 5px;white-space:nowrap}#stage{height:300px}main,#side{gap:10px}#act{padding:12px}#act h3{font-size:24px}}
+@media(max-width:600px){h1{font:700 24px/1.2 Galmuri11,sans-serif}header{flex-wrap:nowrap;padding:4px 16px;gap:4px}header div{gap:0}header button{padding:0 5px;white-space:nowrap}}
 @media(max-width:380px){#info h2,#act .target h3{font-size:20px;line-height:30px}}
-@media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}#stage{height:min(76vh,640px)}}
+@media(min-width:900px){main{grid-template:minmax(400px,1fr)/minmax(0,1.6fr) minmax(0,1fr);padding:0 16px 16px;gap:16px}#act{padding:16px;gap:14px}#road{display:flex!important}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.pop{display:none}}
 </style>
 </head>
 <body>
 <header><h1>반도체 키우기</h1><div><button id="bBook">도감</button><button id="bSound">소리 켬</button><button id="bMenu">기록</button></div></header>
 <main>
-<button id="stage" class="px" aria-label="칩을 두드려 돈 벌기"><canvas id="cv"></canvas><div id="banner" aria-live="polite"></div></button>
+<div id="play"><button id="stage" class="px" aria-label="칩을 두드려 돈 벌기"><canvas id="cv"></canvas></button>
+<div id="hud"><div id="money"><div id="cash">0원</div><span id="rate"></span><span id="gen"></span></div>
+<div id="info"><h2 id="name"></h2><p id="spec"></p></div></div><div id="banner" aria-live="polite"></div></div>
 <div id="side">
-<div id="money"><div id="cash">0원</div><span id="rate"></span><span id="gen"></span></div>
-<div id="info"><h2 id="name"></h2><p id="spec"></p></div>
 <div id="act" class="px"></div>
 <ol id="road" aria-label="지나온 계열"></ol>
 </div>
@@ -191,7 +195,7 @@ const SEG = {
   Ryzen 9 9950X3D|4nm|2025|R9 9950X3D`)},
  ap:{name:'모바일 AP',art:'ap',desc:'스마트폰의 두뇌. 애플, 스냅드래곤, 엑시노스로 갈라져요.',next:['apple','snap','exynos'],items:T(`ARM1|3μm|1985
   ARM7TDMI|피처폰 시대|1994
-  ARM11|첫 아이폰에 쓰인 코어|2002`)},
+  ARM11|첫 아이폰의 코어|2002`)},
  apple:{name:'애플 실리콘',art:'ap',desc:'수율이 6%p 높아요.',trait:{yield:.06},items:T(`Apple A4|45nm|2010
   Apple A5|45nm|2011
   Apple A6|32nm|2012
@@ -422,36 +426,36 @@ function worker(x, y, f, happy, flip) {
   if (happy) { box(x - 12, b - 24, 5, 9, '#fff'); box(x + 7, b - 24, 5, 9, '#fff'); } else { box(x + (d > 0 ? 6 : -11), b - 17, 5, 9, '#fff'); box(x + (d > 0 ? -10 : 5), b - 17, 5, 9, '#fff'); }
   box(x - 9, b - 33, 18, 16, '#fff'); R(x - 6, b - 28, 12, 7, '#ffd9b5'); R(x - 6, b - 24, 12, 3, '#a5e3e0'); const k = f % 40 < 2 ? 1 : 2; R(x - 3 + d, b - 27, 1, k, INK); R(x + 2 + d, b - 27, 1, k, INK); }
 function scene(W, H, o) { // o: {c, mark, mood, f, busy, squash, calm}
-  const f = o.f, cx = W >> 1, base = H - 25, wall = H - 34;
+  const f = o.f, cx = W >> 1, full = H, top = o.top; H -= Math.max(0, H - top - 98) * .4 | 0; const base = H - 25, wall = H - 34;
   R(0, 0, W, wall, '#ffe07a'); for (let y = 12; y < wall; y += 12) R(0, y, W, 1, '#f9d05a'); for (let x = cx % 24; x < W; x += 24) R(x, 0, 1, wall, '#f9d05a');
-  for (const x of [cx - 58, cx + 36]) { box(x, 22, 22, 20, '#a5e3e0'); R(x + 10, 23, 2, 18, INK); R(x + 3, 25, 4, 2, '#fff'); R(x + 3, 27, 2, 4, '#fff'); }
-  R(0, wall, W, H - wall, '#f2ae1c'); R(0, wall, W, 2, INK); for (let x = cx % 20 - 20; x < W; x += 20) for (let y = wall + 2, r = 0; y < H; y += 8, r++) if ((x / 20 + r | 0) % 2) R(x, y, 20, 8, '#f8bd3b');
-  R(cx - 3, 0, 6, 4, INK); box(cx - 30, 0, 60, 14, '#fff8e1'); R(cx - 25, 4, 12, 4, '#d8344a'); for (let k = 0; k < 3; k++) R(cx + 12 + k * 5, 5, 3, 3, (f >> 2) % 3 === k ? '#49b99a' : '#d9c99c'); box(cx - 12, 12, 24, 7, '#a9b6d6'); R(cx - 7, 18, 14, 2, INK);
-  if (o.busy || !o.calm) { const n = base - 20; for (let y = 0; y < n; y += 2) { const w = 8 + y * .42; R(cx - w, 20 + y, w * 2, 2, o.busy ? (f % 2 ? '#ffffffd0' : '#ffffff80') : '#ffffff38'); } }
+  for (const x of [cx - 58, cx + 36]) { box(x, top + 22, 22, 20, '#a5e3e0'); R(x + 10, top + 23, 2, 18, INK); R(x + 3, top + 25, 4, 2, '#fff'); R(x + 3, top + 27, 2, 4, '#fff'); }
+  R(0, wall, W, full - wall, '#f2ae1c'); R(0, wall, W, 2, INK); for (let x = cx % 20 - 20; x < W; x += 20) for (let y = wall + 2, r = 0; y < full; y += 8, r++) if ((x / 20 + r | 0) % 2) R(x, y, 20, 8, '#f8bd3b');
+  R(0, top - 1, W, 2, INK); box(cx - 30, top, 60, 14, '#fff8e1'); R(cx - 25, top + 4, 12, 4, '#d8344a'); for (let k = 0; k < 3; k++) R(cx + 12 + k * 5, top + 5, 3, 3, (f >> 2) % 3 === k ? '#49b99a' : '#d9c99c'); box(cx - 12, top + 12, 24, 7, '#a9b6d6'); R(cx - 7, top + 18, 14, 2, INK);
+  if (o.busy || !o.calm) { const n = base - 20 - top; for (let y = 0; y < n; y += 2) { const w = 8 + y * .42; R(cx - w, top + 20 + y, w * 2, 2, o.busy ? (f % 2 ? '#ffffffd0' : '#ffffff80') : '#ffffff38'); } }
   R(cx - 46, H - 8, 92, 3, '#c98610'); box(cx - 40, base + 1, 80, 17, '#a9b6d6'); box(cx - 46, base - 2, 92, 7, '#e9eef5');
   if (/^[A-Za-z0-9 .\-]+$/.test(o.mark)) { const t = o.mark.toUpperCase(), w = t.length * 4 + 7; box(cx - (w >> 1), base + 6, w, 11, '#fff8e1', '#fff', '#0000'); text(t, cx, base + 9, INK); }
   worker(cx - 52, H - 6, f, o.mood === 'happy'); if (W > 124) worker(cx + 53, H - 9, f + 20, o.mood === 'happy', true);
   const bob = o.calm ? 0 : o.busy ? 0 : [0, 0, 1, 1][(f >> 2) % 4], sx = o.busy && !o.calm ? (f % 2 ? 1 : -1) : 0;
-  g.save(); g.translate(cx + sx, base - (o.squash ? 0 : bob)); if (o.squash) g.scale(1.06, .9);
+  g.save(); g.translate(cx + sx, base - (o.squash ? 4 : bob));
   const s = SEG[o.c.seg]; ART[s.art](o.c.seg === 'rtx' ? o.c.i + 18 : o.c.i, o.mood, f); g.restore();
 }
 </script>
 <script>
 {
 const $ = id => document.getElementById(id), KEY = 'chip-raiser-v1', calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let s, busy = false, audio, bannerTimer, last = Date.now(), sig = '', mood = '', moodTill = 0, squash = 0, tick = 0, bits = [];
+let s, busy = false, audio, bannerTimer, last = Date.now(), sig = '', mood = '', moodTill = 0, squash = 0, tick = 0, topY = 0, bits = [];
 const item = c => SEG[c.seg].items[c.i], pct = p => Math.round(p * 100) + '%';
 
 // ---------- 무대 ----------
 const cv = $('cv'), ctx = cv.getContext('2d');
-function size() { const w = $('stage').clientWidth, h = $('stage').clientHeight, k = Math.max(2, Math.floor(Math.min(w / 118, h / 98))); cv.width = Math.ceil(w / k); cv.height = Math.ceil(h / k); cv.style.width = cv.width * k + 'px'; cv.style.height = cv.height * k + 'px'; if (s) paint(); }
+function size() { const w = $('stage').clientWidth, h = $('stage').clientHeight, d = devicePixelRatio || 1, hud = $('hud').offsetHeight + 20, k = Math.max(1, Math.floor(Math.min(w / 118, (h - hud) / 94) * d) / d); topY = Math.ceil(hud / k); cv.width = Math.ceil(w / k); cv.height = Math.ceil(h / k); cv.style.width = cv.width * k + 'px'; cv.style.height = cv.height * k + 'px'; if (s) paint(); }
 function paint() {
   g = ctx; const now = Date.now(), f = calm ? 9 : tick, c = current(s);
-  scene(cv.width, cv.height, {c, mark:item(c).mark, busy, calm, f, squash:now < squash, mood:busy ? 'tense' : now < moodTill ? mood : f % 36 < 2 ? 'blink' : 'idle'});
+  scene(cv.width, cv.height, {c, mark:item(c).mark, busy, calm, f, top:topY, squash:now < squash, mood:busy ? 'tense' : now < moodTill ? mood : f % 36 < 2 ? 'blink' : 'idle'});
   bits = bits.filter(b => b.l-- > 0); for (const b of bits) { b.x += b.dx; b.y += b.dy; b.dy += .16; R(b.x, b.y, b.r, b.r, b.c); }
 }
 setInterval(() => { if (!s || document.hidden) return; tick += 1; paint(); }, 70);
-function burst(n, colors) { if (calm) return; for (let k = 0; k < n; k++) { const a = Math.random() * 6.3, v = 1 + Math.random() * 3.6; bits.push({x:cv.width / 2, y:cv.height * .5, dx:Math.cos(a) * v, dy:Math.sin(a) * v - 1.5, r:1 + (Math.random() * 3 | 0), c:colors[k % colors.length], l:18 + Math.random() * 16}); } }
+function burst(n, colors) { if (calm) return; for (let k = 0; k < n; k++) { const a = Math.random() * 6.3, v = 1 + Math.random() * 3.6; bits.push({x:cv.width / 2, y:cv.height * .65, dx:Math.cos(a) * v, dy:Math.sin(a) * v - 1.5, r:1 + (Math.random() * 3 | 0), c:colors[k % colors.length], l:18 + Math.random() * 16}); } }
 const feel = (m, ms) => { mood = m; moodTill = Date.now() + ms; };
 function beep(list, type = 'square', vol = .05) {
   if (!s.sound) return;
@@ -466,7 +470,7 @@ function render() {
   const c = current(s), it = item(c), seg = SEG[s.seg], n = left(s), act = $('act');
   $('name').textContent = it.name;
   $('spec').textContent = [SEG[c.seg].name, it.spec, it.year && (/\d/.test(it.year) ? it.year + '년' : it.year)].filter(Boolean).join(' · ');
-  $('gen').textContent = s.gen + '세대' + (s.mult > 1 ? ` · 영구 수입 ${s.mult < 100 ? +s.mult.toFixed(2) : fmt(s.mult)}배` : '');
+  $('gen').textContent = s.gen + '세대' + (s.mult > 1 ? ` · 영구 ${s.mult < 10 ? +s.mult.toFixed(2) : s.mult < 100 ? +s.mult.toFixed(1) : fmt(s.mult)}배` : '');
   $('road').innerHTML = chain(s.seg).map(k => `<li>${SEG[k].name}</li>`).join('');
   $('bSound').textContent = s.sound ? '소리 켬' : '소리 끔';
   if (n === 0 && seg.next) act.innerHTML = `<h3>갈림길! 무엇으로 키울까요?</h3><div class="fork">${seg.next.map(k => `<button class="px" data-k="${k}"><b>${SEG[k].name}</b>${SEG[k].desc}${SEG[k].next ? '' : `<br>완성 보상: 영구 수입 ${s.done[k] ? '1.1배 (완성한 계열)' : bonus(k) + '배'}`}</button>`).join('')}</div>`;
@@ -474,8 +478,8 @@ function render() {
   else {
     const nx = seg.items[s.i + 1];
     act.innerHTML = `<div class="target"><span>다음 단계 · ${nx.spec}</span><h3>${nx.name}</h3></div><div class="gauge px"><i id="bar"></i></div>
-     <div class="btns"><button class="go" id="bGo"><b>미세공정 도전</b><span>수율 ${pct(rate(s))}</span><span>${fmt(cost(s))}원</span></button><button class="go oc" id="bOc"><b>오버클럭</b>${n >= 2 ? `<span>성공 ${pct(rate(s, 1))}</span><span>${fmt(cost(s, 1))}원</span>` : '<span>마지막 단계는</span><span>일반 도전만</span>'}</button></div>
-     <p class="hint"><span>연속 실패 ${s.pity}번 · 수율 보정 +${s.pity * 5}%p</span><span>오버클럭 성공 +2단계, 실패 ${s.i > 0 ? '-1단계' : '돈만 잃음'}</span></p>`;
+     <div class="btns"><button class="go" id="bGo"><b>미세공정 도전</b><span>수율 ${pct(rate(s))}${s.pity ? ` (+${s.pity * 5})` : ''}</span><span>${fmt(cost(s))}원</span></button><button class="go oc" id="bOc"><b>오버클럭</b>${n >= 2 ? `<span>성공 ${pct(rate(s, 1))}</span><span>${fmt(cost(s, 1))}원</span>` : '<span>마지막 단계는</span><span>일반 도전만</span>'}</button></div>
+     <p class="hint"><span>오버클럭 성공 +2단계, 실패 ${s.i > 0 ? '-1단계' : '돈만 잃음'}</span></p>`;
   }
   sig = ''; tickUI(); paint();
 }
@@ -489,15 +493,17 @@ function tickUI() {
 function save() { s.t = last; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
 
 // ---------- 동작 ----------
-$('stage').onclick = e => {
+$('stage').onpointerdown = e => { if (e.button === 0) tap(e.clientX, e.clientY); };
+$('stage').onclick = e => { if (audio?.state === 'suspended') audio.resume(); if (!e.detail) tap(); };
+function tap(x, y) {
   if (busy) return;
   const crit = Math.random() < .05, gain = income(s) * .15 * (trait(s).tap || 1) * (crit ? 12 : 1); s.cash += gain; s.taps++; squash = Date.now() + 90;
   const r = $('stage').getBoundingClientRect(), p = document.createElement('span'); p.className = 'pop' + (crit ? ' crit' : '');
-  p.textContent = '+' + fmt(gain); p.style.left = (e.detail ? clamp(e.clientX - r.left - 20, 8, r.width - 120) : r.width / 2) + 'px'; p.style.top = (e.detail ? e.clientY - r.top - 30 : r.height / 2) + 'px';
+  p.textContent = '+' + fmt(gain); p.style.left = (x ? clamp(x - r.left - 20, 8, r.width - 120) : r.width / 2) + 'px'; p.style.top = (x ? y - r.top - 30 : r.height * .6) + 'px';
   $('stage').append(p); setTimeout(() => p.remove(), 800);
   if (crit) { feel('happy', 700); burst(12, ['#d8344a', '#fff']); beep([[880, 0, .08], [1320, .06, .12]]); } else beep([[320 + Math.random() * 60, 0, .04]], 'triangle', .04);
   tickUI(); paint();
-};
+}
 function tryIt(oc) {
   if (busy) return; const from = {...s, seen:[...s.seen]}, r = attempt(s, oc, Math.random); if (!r) return;
   // 결과는 바로 저장하고, 화면에는 연출이 끝난 뒤에 보여준다
