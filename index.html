@@ -332,7 +332,7 @@ const depth = s => START[s.seg] + s.i;
 const current = s => s.i >= 0 ? {seg:s.seg, i:s.i} : {seg:PARENT[s.seg], i:SEG[PARENT[s.seg]].items.length - 1};
 const trait = s => { for (const k of chain(s.seg).reverse()) if (SEG[k].trait) return SEG[k].trait; return {}; };
 const income = s => GROW ** depth(s) * s.mult * (trait(s).inc || 1);
-const cost = (s, oc) => Math.ceil(GROW ** depth(s) * 3 * 1.2 ** depth(s) * (trait(s).cost || 1) * (oc ? 1.5 : 1));
+const cost = (s, oc) => Math.ceil(GROW ** depth(s) * 2.5 * 1.14 ** depth(s) * (trait(s).cost || 1) * (oc ? 1.5 : 1));
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const rate = (s, oc) => { const t = trait(s), p = clamp(Math.max(.3, .95 - .021 * depth(s)) + (t.yield || 0) + s.pity * .05, .05, .95); return oc ? clamp(p * .5 + (t.oc || 0), .05, .8) : p; };
 const left = s => SEG[s.seg].items.length - 1 - s.i;
@@ -507,8 +507,8 @@ function tryIt(oc) {
   // 결과는 바로 저장하고, 화면에는 연출이 끝난 뒤에 보여준다
   save(); const after = s; s = {...from, cash:from.cash - cost(from, oc)}; const shown = s;
   busy = true; tickUI(); banner(oc ? '오버클럭 중' : '노광 중', '수율을 검사하고 있어요', '', 0);
-  const steps = oc ? 9 : 6; beep(Array.from({length:steps}, (_, k) => [220 * 1.12 ** k, k * .12, .08]), 'triangle', .06);
-  const before = s.cash; setTimeout(() => { after.cash += shown.cash - before; after.sound = shown.sound; s = after; busy = false; reveal(r, oc); }, steps * 120);
+  const steps = oc ? 9 : 6; beep(Array.from({length:steps}, (_, k) => [220 * 1.12 ** k, k * .08, .07]), 'triangle', .06);
+  const before = s.cash; setTimeout(() => { after.cash += shown.cash - before; after.sound = shown.sound; s = after; busy = false; reveal(r, oc); }, steps * 80);
 }
 function reveal(r, oc) {
   const a = item(r.from), b = item(current(s));
