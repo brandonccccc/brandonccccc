@@ -562,11 +562,11 @@ function earn() {
 function start(data) {
   let d = data?.save; if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch {}
   s = d?.v === 1 && SEG[d.seg] ? {...fresh(), ...d} : fresh();
-  s.i = clamp(s.i, PARENT[s.seg] ? -1 : 0, SEG[s.seg].items.length - 1); last = s.t; size(); render(); earn();
+  s.i = clamp(s.i, PARENT[s.seg] ? -1 : 0, SEG[s.seg].items.length - 1); last = s.t; render(); size(); earn();
   setInterval(earn, 100); setInterval(() => busy || save(), 5000);
   addEventListener('pagehide', () => busy || save()); document.addEventListener('visibilitychange', () => document.hidden ? busy || save() : earn());
 }
-const ro = new ResizeObserver(size); ro.observe($('stage'));
+const ro = new ResizeObserver(size); ro.observe($('stage')); ro.observe($('hud')); // 글꼴이나 이름이 늦게 들어와도 글자 바탕 높이를 다시 맞춘다
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({save:{...s, t:last}}));
 hot?.ready ? hot.ready(start) : start(hot?.data);
 }
