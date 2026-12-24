@@ -17,11 +17,11 @@ h1,h2,h3{font:400 30px/1.2 Galmuri14,sans-serif;margin:0}
 h3{font:700 24px/1.25 Galmuri11,sans-serif}
 /* 모서리가 계단처럼 깎인 픽셀 테두리 */
 .px{box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink);margin:3px}
-header{width:100%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:10px 16px;max-width:1240px;margin:auto}
-header div{display:flex;gap:4px}
-header button{background:none;padding:0 8px}
-header button:hover{background:var(--deep)}
-main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:0 12px 12px;display:grid;gap:10px;grid-template:minmax(400px,1fr) auto/minmax(0,1fr)}
+main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:12px;display:grid;gap:10px;grid-template:minmax(400px,1fr) auto/minmax(0,1fr)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#bMenu{position:absolute;right:-6px;top:-5px;pointer-events:auto;background:var(--card);padding:0 12px;margin:0}
+.menu{display:grid;gap:14px;margin-top:14px}
+.menu button{background:#ffe07a;margin:0 3px;font:700 24px/1 Galmuri11,sans-serif;min-height:60px}
 #play{position:relative;display:grid}
 #hud{position:absolute;left:16px;right:16px;top:12px;pointer-events:none}
 #stage{position:relative;display:block;width:calc(100% - 6px);height:auto;padding:0;background:#ffe07a;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -75,17 +75,16 @@ details ol{margin:0 0 14px;padding:0;list-style:none;display:grid;grid-auto-rows
 details li{padding:6px 10px;background:#ffe07a;overflow-wrap:anywhere}
 details li.no{background:#ece2c8;color:#6a5744}
 details small{display:block;font-size:15px;color:#7a4a1c}
-@media(max-width:600px){h1{font:700 24px/1.2 Galmuri11,sans-serif}header{flex-wrap:nowrap;padding:4px 16px;gap:4px}header div{gap:0}header button{padding:0 5px;white-space:nowrap}}
 @media(max-width:380px){#info h2,#act .target h3{font-size:20px;line-height:30px}}
-@media(min-width:900px){main{grid-template:minmax(400px,1fr)/minmax(0,1.6fr) minmax(0,1fr);padding:0 16px 16px;gap:16px}#act{padding:16px;gap:14px}#road{display:flex!important}}
+@media(min-width:900px){main{grid-template:minmax(400px,1fr)/minmax(0,1.6fr) minmax(0,1fr);padding:16px;gap:16px}#act{padding:16px;gap:14px}#road{display:flex!important}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.pop{display:none}}
 </style>
 </head>
 <body>
-<header><h1>반도체 키우기</h1><div><button id="bBook">도감</button><button id="bSound">소리 켬</button><button id="bMenu">기록</button></div></header>
+<h1 class="sr">반도체 키우기</h1>
 <main>
 <div id="play"><button id="stage" class="px" aria-label="칩을 두드려 돈 벌기"><canvas id="cv"></canvas></button>
-<div id="hud"><div id="money"><div id="cash">0원</div><span id="rate"></span><span id="gen"></span></div>
+<div id="hud"><button id="bMenu" class="px">메뉴</button><div id="money"><div id="cash">0원</div><span id="rate"></span><span id="gen"></span></div>
 <div id="info"><h2 id="name"></h2><p id="spec"></p></div></div><div id="banner" aria-live="polite"></div></div>
 <div id="side">
 <div id="act" class="px"></div>
@@ -472,7 +471,6 @@ function render() {
   $('spec').textContent = [SEG[c.seg].name, it.spec, it.year && (/\d/.test(it.year) ? it.year + '년' : it.year)].filter(Boolean).join(' · ');
   $('gen').textContent = s.gen + '세대' + (s.mult > 1 ? ` · 영구 ${s.mult < 10 ? +s.mult.toFixed(2) : s.mult < 100 ? +s.mult.toFixed(1) : fmt(s.mult)}배` : '');
   $('road').innerHTML = chain(s.seg).map(k => `<li>${SEG[k].name}</li>`).join('');
-  $('bSound').textContent = s.sound ? '소리 켬' : '소리 끔';
   if (n === 0 && seg.next) act.innerHTML = `<h3>갈림길! 무엇으로 키울까요?</h3><div class="fork">${seg.next.map(k => `<button class="px" data-k="${k}"><b>${SEG[k].name}</b>${SEG[k].desc}${SEG[k].next ? '' : `<br>완성 보상: 영구 수입 ${s.done[k] ? '1.1배 (완성한 계열)' : bonus(k) + '배'}`}</button>`).join('')}</div>`;
   else if (n === 0) act.innerHTML = `<h3>${seg.name} 완성!</h3><p>더 올라갈 곳이 없어요. 모래알부터 다시 시작하면 수입이 영구히 ${reward(s)}배가 돼요. 도감은 그대로 남아요.</p><button class="go oc" id="bNew"><b>차세대 설계 시작</b><span>영구 수입 ${reward(s)}배</span></button>`;
   else {
@@ -534,14 +532,18 @@ $('act').onclick = e => {
 const dlg = $('dlg'), close = '<button class="px" data-x="1">닫기</button>';
 function show(html) { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 dlg.onclick = e => {
+  if (e.target.id === 'mBook') return book();
+  if (e.target.id === 'mStats') return stats();
+  if (e.target.id === 'mSound') { s.sound = !s.sound; if (!busy) save(); return menu(); }
   if (e.target === dlg || e.target.dataset.x) dlg.close();
   else if (e.target.id === 'bReset') show('<h2>모두 지울까요?</h2><p>도감과 영구 수입까지 전부 사라지고 되돌릴 수 없어요.</p><div class="row"><button class="px" data-x="1">취소</button><button id="bWipe" class="px danger">모두 지우기</button></div>');
   else if (e.target.id === 'bWipe' && !busy) { s = fresh(); last = s.t; save(); render(); dlg.close(); }
 };
-$('bBook').onclick = () => { const all = Object.values(SEG).reduce((a, x) => a + x.items.length, 0), has = (k, i) => s.seen.includes(k + ':' + i);
+const book = () => { const all = Object.values(SEG).reduce((a, x) => a + x.items.length, 0), has = (k, i) => s.seen.includes(k + ':' + i);
   show(`<h2>칩 도감</h2><p>${all}종 중 ${s.seen.length}종을 만들었어요. 완성한 계열은 ${LEAVES.length}개 중 ${Object.keys(s.done).length}개예요.</p>` + Object.entries(SEG).map(([k, x]) => `<details ${k === s.seg ? 'open' : ''}><summary><span>${x.name}</span><span>${x.items.filter((_, i) => has(k, i)).length} / ${x.items.length}</span></summary><ol>${x.items.map((it, i) => has(k, i) ? `<li>${it.name}<small>${it.spec}</small></li>` : '<li class="no">???</li>').join('')}</ol></details>`).join('') + `<div class="row">${close}</div>`); };
-$('bMenu').onclick = () => show(`<h2>기록</h2><p>${s.gen}세대째 키우는 중이에요. 도전 ${s.tries}번 중 ${s.wins}번 성공했고, 가장 길게는 ${s.worst}번 연속 실패했어요. 칩은 ${s.taps.toLocaleString('ko')}번 두드렸어요.</p><p>진행 상황은 지금 쓰는 브라우저에만 저장돼요. 꺼둔 동안에는 수입의 절반이 8시간까지 쌓여요.</p><p>등장하는 제품명은 각 회사의 상표이고, 이 게임은 해당 회사들과 관련이 없어요.</p><div class="row">${close}<button id="bReset" class="px danger">처음부터 다시</button></div>`);
-$('bSound').onclick = () => { s.sound = !s.sound; $('bSound').textContent = s.sound ? '소리 켬' : '소리 끔'; if (!busy) save(); };
+const stats = () => show(`<h2>기록</h2><p>${s.gen}세대째 키우는 중이에요. 도전 ${s.tries}번 중 ${s.wins}번 성공했고, 가장 길게는 ${s.worst}번 연속 실패했어요. 칩은 ${s.taps.toLocaleString('ko')}번 두드렸어요.</p><p>진행 상황은 지금 쓰는 브라우저에만 저장돼요. 꺼둔 동안에는 수입의 절반이 8시간까지 쌓여요.</p><p>등장하는 제품명은 각 회사의 상표이고, 이 게임은 해당 회사들과 관련이 없어요.</p><div class="row">${close}<button id="bReset" class="px danger">처음부터 다시</button></div>`);
+const menu = () => show(`<h2>반도체 키우기</h2><div class="menu"><button class="px" id="mBook">칩 도감</button><button class="px" id="mStats">기록</button><button class="px" id="mSound">소리 ${s.sound ? '끄기' : '켜기'}</button></div><div class="row">${close}</div>`);
+$('bMenu').onclick = menu;
 
 function earn() {
   if (document.hidden) return; // 숨은 동안의 수입은 돌아왔을 때 한 번에 계산한다
