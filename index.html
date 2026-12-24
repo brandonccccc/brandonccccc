@@ -326,7 +326,7 @@ const PARENT = {}; for (const k in SEG) for (const n of SEG[k].next || []) PAREN
 const LEAVES = Object.keys(SEG).filter(k => !SEG[k].next);
 const chain = k => k ? [...chain(PARENT[k]), k] : [];
 const START = {}; for (const k in SEG) START[k] = chain(PARENT[k]).reduce((a, x) => a + SEG[x].items.length, 0);
-const GROW = 2.2;
+const GROW = 2.2, DROP = .4; // DROP: 오버클럭이 실패했을 때 한 단계 내려갈 확률 (나머지는 유지)
 const fresh = () => ({v:1, cash:0, seg:'root', i:0, pity:0, gen:1, mult:1, done:{}, seen:['root:0'], tries:0, wins:0, streak:0, worst:0, taps:0, t:Date.now(), sound:true});
 const depth = s => START[s.seg] + s.i;
 const current = s => s.i >= 0 ? {seg:s.seg, i:s.i} : {seg:PARENT[s.seg], i:SEG[PARENT[s.seg]].items.length - 1};
@@ -342,7 +342,7 @@ function attempt(s, oc, rnd) {
   if (left(s) < (oc ? 2 : 1) || s.cash < cost(s, oc)) return null;
   const ok = rnd() < rate(s, oc), from = current(s);
   s.cash -= cost(s, oc); s.tries++;
-  if (!ok) { s.pity++; s.streak++; s.worst = Math.max(s.worst, s.streak); const drop = oc && s.i > 0; if (drop) s.i--; return {ok, drop, from}; }
+  if (!ok) { s.pity++; s.streak++; s.worst = Math.max(s.worst, s.streak); const drop = oc && s.i > 0 && rnd() < DROP; if (drop) s.i--; return {ok, drop, from}; }
   s.wins++; s.pity = 0; s.streak = 0;
   for (let n = oc ? 2 : 1; n--;) { s.i++; const id = s.seg + ':' + s.i; if (!s.seen.includes(id)) s.seen.push(id); }
   const jack = rnd() < .06 * (trait(s).jack || 1) ? income(s) * 60 : 0; s.cash += jack;
@@ -477,9 +477,14 @@ function render() {
     const nx = seg.items[s.i + 1];
     act.innerHTML = `<div class="target"><span>다음 단계 · ${nx.spec}</span><h3>${nx.name}</h3></div><div class="gauge px"><i id="bar"></i></div>
      <div class="btns"><button class="go" id="bGo"><b>미세공정 도전</b><span>수율 ${pct(rate(s))}${s.pity ? ` (+${s.pity * 5})` : ''}</span><span>${fmt(cost(s))}원</span></button><button class="go oc" id="bOc"><b>오버클럭</b>${n >= 2 ? `<span>성공 ${pct(rate(s, 1))}</span><span>${fmt(cost(s, 1))}원</span>` : '<span>마지막 단계는</span><span>일반 도전만</span>'}</button></div>
-     <p class="hint"><span>오버클럭 성공 +2단계, 실패 ${s.i > 0 ? '-1단계' : '돈만 잃음'}</span></p>`;
+     <p class="hint"><span>${odds()}</span></p>`;
   }
   sig = ''; tickUI(); paint();
+}
+function odds() {
+  if (left(s) < 2) return '오버클럭은 두 단계 이상 남았을 때만';
+  const up = Math.round(rate(s, 1) * 100), down = s.i > 0 ? Math.round((1 - rate(s, 1)) * DROP * 100) : 0;
+  return `오버클럭 성공 ${up}% · 유지 ${100 - up - down}% · 하락 ${down}%`;
 }
 function tickUI() {
   $('cash').textContent = fmt(s.cash) + '원'; $('rate').textContent = `초당 ${fmt(income(s))}원`;
@@ -518,8 +523,9 @@ function reveal(r, oc) {
     burst(gold ? 150 : 70, ['#fff', '#d8344a', ...RAIN]);
     beep((gold ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047]).map((f, k) => [f, k * .08, .22]));
   } else {
-    feel('sad', 1700); banner(r.drop ? '과열! 한 단계 하락' : '불량!', r.drop ? `지금은 ${b.name}` : '다음 수율 +5%p', 'bad');
-    const st = $('stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); beep([[160, 0, .18], [110, .14, .3]], 'sawtooth');
+    const held = oc && !r.drop; feel(held ? 'tense' : 'sad', 1700);
+    banner(r.drop ? '과열! 한 단계 하락' : held ? '버텼다! 단계 유지' : '불량!', r.drop ? `지금은 ${b.name}` : '다음 수율 +5%p', 'bad');
+    const st = $('stage'); st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); beep(held ? [[220, 0, .12], [262, .12, .2]] : [[160, 0, .18], [110, .14, .3]], held ? 'triangle' : 'sawtooth');
   }
   render(); save();
 }
